@@ -214,7 +214,7 @@ class FormSchema
         }
 
         $validator = Validator::make(['answers' => $answers], $rules, [
-            'answers.*.required' => 'Answer :attribute.',
+            'answers.*.required' => 'Please answer: :attribute',
             'answers.*.in' => 'Choose one of the listed options for :attribute.',
             'answers.*.*.in' => 'Choose only listed options for :attribute.',
         ], $attributes);

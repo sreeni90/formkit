@@ -96,7 +96,7 @@ class FormBuilderTest extends TestCase
 
         $this->get(route('forms.preview', [$workspace->slug, $form->id]))->assertOk()->assertSee('Project brief')->assertSee('We use your answers');
         $this->post(route('forms.preview', [$workspace->slug, $form->id]), ['answers' => ['f_brief' => 'Hi']])
-            ->assertOk()->assertSee('Please fix these problems')->assertSee('Answer Email.')->assertSee('>Hi</textarea>', false);
+            ->assertOk()->assertSee('Please fix these problems')->assertSee('Please answer: Email')->assertSee('>Hi</textarea>', false);
         $this->post(route('forms.preview', [$workspace->slug, $form->id]), ['answers' => $this->validAnswers()])
             ->assertOk()->assertSee('These answers pass every rule');
 

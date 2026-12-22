@@ -59,7 +59,7 @@ class PublicFormTest extends TestCase
         $this->sendAnswers($form, $nonce, ['f_budget' => 'o_large', 'f_brief' => 'Keep this text', 'f_admin' => 'yes'])
             ->assertStatus(422)
             ->assertSee('Please fix these problems')
-            ->assertSee('Answer Email.')
+            ->assertSee('Please answer: Email')
             ->assertSee('does not ask for')
             ->assertSee('>Keep this text</textarea>', false)
             ->assertSee('value="o_large" checked', false);
