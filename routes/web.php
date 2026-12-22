@@ -9,6 +9,8 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryController;
+use App\Http\Controllers\Forms\FormController;
+use App\Http\Controllers\Forms\ResponseController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MembersController;
@@ -91,6 +93,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
         Route::get('/activity/export', [ActivityController::class, 'export'])->name('activity.export');
+
+        // FormKit: members build drafts; managers publish, read, export and delete.
+        Route::get('/forms', [FormController::class, 'index'])->name('forms.index');
+        Route::post('/forms', [FormController::class, 'store'])->name('forms.store');
+        Route::prefix('forms/{form}')->whereNumber('form')->group(function () {
+            Route::get('/', [FormController::class, 'show'])->name('forms.show');
+            Route::get('/edit', [FormController::class, 'edit'])->name('forms.edit');
+            Route::put('/draft', [FormController::class, 'draft'])->name('forms.draft');
+            Route::match(['get', 'post'], '/preview', [FormController::class, 'preview'])->name('forms.preview');
+            Route::post('/publish', [FormController::class, 'publish'])->name('forms.publish');
+            Route::post('/close', [FormController::class, 'close'])->name('forms.close');
+            Route::post('/reopen', [FormController::class, 'reopen'])->name('forms.reopen');
+            Route::get('/settings', [FormController::class, 'settings'])->name('forms.settings');
+            Route::put('/settings', [FormController::class, 'updateSettings'])->name('forms.settings.update');
+            Route::get('/responses', [ResponseController::class, 'index'])->name('forms.responses');
+            Route::get('/export', [ResponseController::class, 'export'])->name('forms.export');
+        });
+        Route::get('/responses/{submission}', [ResponseController::class, 'show'])->whereNumber('submission')->name('responses.show');
+        Route::delete('/responses/{submission}', [ResponseController::class, 'destroy'])->whereNumber('submission')->name('responses.destroy');
 
         Route::post('/deliveries/{delivery}/retry', [DeliveryController::class, 'retry'])->whereNumber('delivery')->name('deliveries.retry');
     });

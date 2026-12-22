@@ -45,7 +45,9 @@ abstract class TestCase extends BaseTestCase
 
     protected function tearDown(): void
     {
-        File::deleteDirectory($this->privateRoot);
+        if (isset($this->privateRoot)) {
+            File::deleteDirectory($this->privateRoot);
+        }
         Installation::forgetState();
 
         parent::tearDown();

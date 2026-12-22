@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Form;
 use App\Models\Invitation;
 use App\Support\Outbox;
 use App\Support\Scheduler;
@@ -28,3 +29,20 @@ Artisan::command('invitations:purge {--days=30}', function () {
 Schedule::command('starter:heartbeat')->everyMinute();
 Schedule::command('deliveries:retry')->everyMinute()->withoutOverlapping(10);
 Schedule::command('invitations:purge')->daily();
+
+Artisan::command('formkit:purge-responses', function () {
+    // Inboxes and exports already hide responses past retention; this removes them.
+    $removed = 0;
+    Form::query()->whereNotNull('retention_days')->each(function (Form $form) use (&$removed) {
+        $form->submissions()->where('received_at', '<', $form->retentionCutoff())->chunkById(200, function ($chunk) use (&$removed) {
+            foreach ($chunk as $submission) {
+                $submission->values()->delete();
+                $submission->delete();
+                $removed++;
+            }
+        });
+    });
+    $this->info("Removed {$removed} responses past their retention period.");
+})->purpose('Delete form responses older than each form\'s retention period');
+
+Schedule::command('formkit:purge-responses')->daily();

@@ -33,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('installer', fn (Request $request) => Limit::perMinute(5)->by('installer|'.$request->ip()));
         RateLimiter::for('auth-mail', fn (Request $request) => Limit::perMinute(6)->by('auth-mail|'.($request->user()?->getKey() ?: $request->ip())));
+        RateLimiter::for('form-submissions', fn (Request $request) => Limit::perMinute((int) config('formkit.submissions_per_minute'))
+            ->by('form-submissions|'.$request->ip().'|'.$request->route('slug')));
         RateLimiter::for('invitations', fn (Request $request) => Limit::perMinute(10)->by('invitations|'.$request->ip()));
 
         Livewire::addPersistentMiddleware([ResolveWorkspace::class]);

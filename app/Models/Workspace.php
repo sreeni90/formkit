@@ -55,6 +55,11 @@ class Workspace extends Model
         return $this->hasMany(Delivery::class);
     }
 
+    public function forms(): HasMany
+    {
+        return $this->hasMany(Form::class);
+    }
+
     public function isOwner(User $user): bool
     {
         return (int) $this->owner_user_id === (int) $user->getKey();

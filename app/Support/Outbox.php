@@ -2,10 +2,13 @@
 
 namespace App\Support;
 
+use App\Forms\Recipients;
+use App\Mail\FormResponseMail;
 use App\Mail\InvitationMail;
 use App\Mail\SmtpTestMail;
 use App\Models\Delivery;
 use App\Models\Invitation;
+use App\Models\Submission;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Contracts\Mail\Mailable;
@@ -123,6 +126,7 @@ class Outbox
         return match ($delivery->kind) {
             'invitation' => self::buildInvitation($delivery),
             'smtp_test' => new SmtpTestMail,
+            'form_response' => self::buildFormResponse($delivery),
             default => null,
         };
     }
@@ -136,6 +140,21 @@ class Outbox
         }
 
         return new InvitationMail($invitation, $invitation->token_encrypted);
+    }
+
+    /** A new-response alert, only while the response and the recipient's access still exist. */
+    private static function buildFormResponse(Delivery $delivery): ?Mailable
+    {
+        $submission = Submission::query()->with('form.workspace')->find($delivery->subject_id);
+
+        if (! $submission || (int) $submission->form->workspace_id !== (int) $delivery->workspace_id) {
+            return null;
+        }
+
+        $allowed = Recipients::for($submission->form->workspace)
+            ->contains(fn (User $user) => User::normalizeEmail($user->email) === $delivery->recipient);
+
+        return $allowed ? new FormResponseMail($submission) : null;
     }
 
     /** Retry deliveries that are due, in a bounded batch. */

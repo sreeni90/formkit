@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Feature\Forms\BuildsForms;
 use Tests\TestCase;
 
 /**
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class BackupRestoreTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsForms, RefreshDatabase;
 
     private string $target = 'restore_target';
 
@@ -68,6 +69,10 @@ class BackupRestoreTest extends TestCase
             'file' => UploadedFile::fake()->createWithContent('report.csv', "name,total\nalpha,10\n"),
         ])->assertStatus(303);
 
+        // FormKit data: a live form with one response.
+        $form = $this->liveForm($workspace);
+        $this->sendAnswers($form, $this->openForm($form), $this->validAnswers())->assertCreated();
+
         return [$workspace, $member, Invitation::query()->firstOrFail()->token_encrypted, Attachment::query()->firstOrFail()];
     }
 
@@ -100,6 +105,11 @@ class BackupRestoreTest extends TestCase
         $this->assertSame($attachment->sha256, hash('sha256', Storage::disk('local')->get($attachment->disk_path)));
         // Workspace rows match.
         $this->assertSame($workspace->slug, $db->table('workspaces')->value('slug'));
+        // Forms keep their active version and answers.
+        $form = $db->table('forms')->first();
+        $this->assertSame(1, $db->table('form_versions')->where('id', $form->active_version_id)->count());
+        $this->assertSame('lead@example.com', json_decode($db->table('submission_values')->where('field_key', 'f_email')->value('value_json')));
+        $this->assertSame(1, $restored['counts']['submissions']);
     }
 
     public function test_wrong_password_and_non_empty_targets_are_refused(): void
