@@ -12,6 +12,8 @@ There are two ways to install: the release ZIP with the browser installer (share
 
 ## Release ZIP with the browser installer
 
+Download `formkit-<version>-install.zip` and its `.sha256` file from the [release page](https://github.com/sreeni90/formkit/releases). They are attached to every release from v0.1.1 on. v0.1.0 has no ZIP: build one from the `v0.1.0` tag with `scripts/build-release.sh 0.1.0` (needs PHP, Composer, Node and npm), or use the source checkout below.
+
 1. In the control panel, select PHP 8.3 or 8.4, enable HTTPS and the extensions above. Create the database and its user. Write down the full names, including any account prefix.
 2. Check the download: `sha256sum -c <name>-install.zip.sha256` should print `OK`.
 3. Upload and extract the ZIP into a private folder, for example `/home/account/apps/myapp`. Point the subdomain's document root to its `public/` folder. Nothing outside `public/` should be reachable from the web.

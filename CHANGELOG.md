@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Publishing a release now builds the install ZIP and its SHA-256 file and attaches both to the release (`.github/workflows/release.yml`). The README explains how to install v0.1.0, which has no ZIP.
+
 ## 0.1.0 (2026-12-22)
 
 - Generated from the shared starter 0.1.0 (eb6c821).
