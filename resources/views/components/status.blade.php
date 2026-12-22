@@ -3,11 +3,12 @@
         {{ session('status') }}
     </div>
 @endif
-@if ($errors->any())
+@php($messages = collect($errors->getBags())->flatMap(fn ($bag) => $bag->all())->unique())
+@if ($messages->isNotEmpty())
     <div role="alert" class="mb-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-700 dark:bg-red-950 dark:text-red-100">
         <p class="font-semibold">Please check the form.</p>
         <ul class="mt-1 list-disc pl-5">
-            @foreach ($errors->all() as $error)
+            @foreach ($messages as $error)
                 <li>{{ $error }}</li>
             @endforeach
         </ul>

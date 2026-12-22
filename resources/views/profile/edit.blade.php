@@ -23,9 +23,9 @@
             @csrf
             @method('PUT')
             <h2 class="mb-4 text-lg font-semibold">Change password</h2>
-            <x-field name="current_password" id="pw-current" type="password" label="Current password" autocomplete="current-password" required />
-            <x-field name="password" type="password" label="New password" autocomplete="new-password" required help="At least 12 characters." />
-            <x-field name="password_confirmation" type="password" label="Confirm new password" autocomplete="new-password" required />
+            <x-field name="current_password" id="pw-current" type="password" label="Current password" autocomplete="current-password" required bag="password" />
+            <x-field name="password" type="password" label="New password" autocomplete="new-password" required help="At least 12 characters." bag="password" />
+            <x-field name="password_confirmation" type="password" label="Confirm new password" autocomplete="new-password" required bag="password" />
             <button class="btn-primary">Change password</button>
         </form>
     </div>

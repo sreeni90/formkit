@@ -83,6 +83,19 @@ class InterfaceTest extends TestCase
         $this->assertStringContainsString('aria-describedby="field-name-error"', $html);
     }
 
+    public function test_a_field_with_help_keeps_its_help_when_it_shows_an_error(): void
+    {
+        $user = User::factory()->create();
+        $html = $this->actingAs($user)->followingRedirects()->from('/profile')
+            ->put('/profile/password', ['current_password' => 'password', 'password' => 'short', 'password_confirmation' => 'short'])
+            ->getContent();
+
+        // One attribute naming both, not two attributes (browsers keep only the first).
+        $this->assertStringContainsString('aria-describedby="field-password-error field-password-help"', $html);
+        $this->assertSame(1, substr_count($html, 'id="field-password"'));
+        $this->assertDoesNotMatchRegularExpression('/id="field-password"[^>]*aria-describedby="[^"]*"[^>]*aria-describedby=/s', $html);
+    }
+
     public function test_dark_theme_choice_is_applied_before_paint(): void
     {
         $user = User::factory()->create(['theme' => 'dark']);

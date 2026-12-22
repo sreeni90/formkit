@@ -46,7 +46,8 @@ class ProfileController extends Controller
 
     public function password(Request $request): RedirectResponse
     {
-        $request->validate([
+        // Own error bag: the details form above has a current-password field too.
+        $request->validateWithBag('password', [
             'current_password' => ['required', 'string', 'current_password'],
             'password' => ['required', 'confirmed', 'max:1024', Password::defaults()],
         ]);

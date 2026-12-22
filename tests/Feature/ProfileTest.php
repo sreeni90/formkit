@@ -48,12 +48,25 @@ class ProfileTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)->put('/profile/password', ['current_password' => 'wrong', 'password' => 'another-long-pass-1', 'password_confirmation' => 'another-long-pass-1'])
-            ->assertSessionHasErrors('current_password');
+            ->assertSessionHasErrorsIn('password', 'current_password');
         $this->actingAs($user)->put('/profile/password', ['current_password' => 'password', 'password' => 'short', 'password_confirmation' => 'short'])
-            ->assertSessionHasErrors('password');
+            ->assertSessionHasErrorsIn('password', 'password');
         $this->actingAs($user)->put('/profile/password', ['current_password' => 'password', 'password' => 'another-long-pass-1', 'password_confirmation' => 'another-long-pass-1'])
             ->assertStatus(303);
 
         $this->assertTrue(Hash::check('another-long-pass-1', $user->fresh()->password));
+    }
+
+    public function test_a_wrong_current_password_shows_only_beside_the_password_form(): void
+    {
+        $user = User::factory()->create();
+
+        $html = $this->actingAs($user)->from('/profile')->followingRedirects()
+            ->put('/profile/password', ['current_password' => 'wrong', 'password' => 'another-long-pass-1', 'password_confirmation' => 'another-long-pass-1'])
+            ->getContent();
+
+        $this->assertStringContainsString('id="pw-current-error"', $html);
+        $this->assertStringNotContainsString('id="field-current_password-error"', $html);
+        $this->assertSame(1, substr_count($html, 'role="alert"'));
     }
 }
