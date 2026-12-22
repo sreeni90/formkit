@@ -1,0 +1,137 @@
+{
+    "login": {
+        "emailField": "#field-email",
+        "email": "owner@example.org",
+        "password": "Browser-Check-Pass-9"
+    },
+    "guestPaths": [
+        "/",
+        "/login",
+        "/forgot-password"
+    ],
+    "startPaths": [
+        "/dashboard",
+        "/w/{ws}/forms",
+        "/profile",
+        "/workspaces/create",
+        "/operator"
+    ],
+    "exclude": [
+        "^/logout",
+        "/export",
+        "/download",
+        "\\.(png|svg|csv|zip|json|xml|txt)$",
+        "^/email/verify",
+        "^/reset-password",
+        "/files/\\d+$"
+    ],
+    "maxPages": 30,
+    "errorForms": [
+        {
+            "name": "sign in with a wrong password",
+            "path": "/login",
+            "fields": {
+                "#field-email": "owner@example.org",
+                "#field-password": "Not-The-Password-1"
+            }
+        },
+        {
+            "name": "reset with an invalid email",
+            "path": "/forgot-password",
+            "removeRequired": true,
+            "fields": {
+                "#field-email": "not-an-email"
+            }
+        },
+        {
+            "name": "profile with an empty name",
+            "path": "/profile",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-name": ""
+            }
+        },
+        {
+            "name": "new password too short",
+            "path": "/profile",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#pw-current": "Not-The-Password-1",
+                "#field-password": "short",
+                "#field-password_confirmation": "other"
+            }
+        },
+        {
+            "name": "workspace name over 120 characters",
+            "path": "/workspaces/create",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-name": "A workspace name that keeps going well past the limit so the error message has to wrap neatly inside a narrow phone screen without any sideways scrolling"
+            }
+        },
+        {
+            "name": "new form with a title over 200 characters",
+            "path": "/w/{ws}/forms",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-title": "A volunteer application form whose title keeps going and going A volunteer application form whose title keeps going and going A volunteer application form whose title keeps going and going A volunteer application form whose title keeps going and going "
+            }
+        }
+    ],
+    "keyScreens": [
+        {
+            "name": "sign-in",
+            "match": "^/login$",
+            "label": "Sign in"
+        },
+        {
+            "name": "public-form",
+            "match": "^/f/[^/]+$",
+            "label": "Public form"
+        },
+        {
+            "name": "public-form-error",
+            "match": "^/f/[^/]+/responses-error$",
+            "label": "Public form with errors"
+        },
+        {
+            "name": "forms",
+            "match": "^/w/[^/]+/forms$",
+            "label": "Forms"
+        },
+        {
+            "name": "form",
+            "match": "^/w/[^/]+/forms/1$",
+            "label": "A live form"
+        },
+        {
+            "name": "builder",
+            "match": "^/w/[^/]+/forms/1/edit$",
+            "label": "Form builder"
+        },
+        {
+            "name": "form-settings",
+            "match": "^/w/[^/]+/forms/1/settings$",
+            "label": "Form settings"
+        },
+        {
+            "name": "responses",
+            "match": "^/w/[^/]+/forms/1/responses$",
+            "label": "Responses"
+        },
+        {
+            "name": "response",
+            "match": "^/w/[^/]+/responses/\\d+$",
+            "label": "One response"
+        },
+        {
+            "name": "new-form-error",
+            "match": "^/w/[^/]+/forms-error$",
+            "label": "New form with a title that is too long"
+        }
+    ]
+}
