@@ -1,33 +1,44 @@
-# Shared checks
+# Checks
 
-Results of the shared release cases (S-T01 to S-T10) for the starter. Each generated application repeats these with its own product cases before release.
+Results of the FormKit cases (A03-T01 to A03-T06) and the shared release cases (S-T01 to S-T10) for FormKit 0.1.0, before its first release.
 
-## Run of 22 December 2026, starter 0.1.0 (pre-release)
+## Run of 22 December 2026, FormKit 0.1.0 on starter 0.1.0 (pre-release)
 
-Environment: Laravel 13.48.0, Livewire 4.4.13, PHP 8.3.6 (CLI and the PHP built-in web server), Composer 2.8.12, Node 22.24. Databases: MariaDB 10.11.14, MySQL 8.0.46 and SQLite. The automated suite (104 tests) passed on all three, including the full browser install and the restore into a second database.
+Environment: Laravel 13.48.0, Livewire 4.4.13, PHP 8.3.6 (CLI, `php artisan serve` and the PHP built-in web server), Node 22. Databases: MariaDB 10.11.14 and SQLite. The automated suite (148 tests) passed on both; on MariaDB it includes the full browser install, the restore into a second database and the four-process submission race.
 
-Not run in this environment, and covered by CI or still open: MySQL 8.4 (CI job), PHP 8.4 (CI job), a real shared-hosting account, a real SMTP server, and a real browser at 360 px.
+Release ZIP `formkit-0.1.0-install.zip` (SHA-256 `5c31f50d7d223b9e7c3e7a584b6db31f71fdcbdedac1ad177ded04ae6477d0dd`, built from the commit before this file) was extracted into an empty folder and served with the PHP built-in server on an empty MariaDB database. Over plain HTTP: the browser installer unlocked with the secret file and finished; `/install` then returned 404, the secret file was gone and `.env` had mode 600; `/.env`, `/composer.json` and `/storage/logs/laravel.log` returned 404. The owner signed in, created "Request a quote", saved a three-field draft, published version 1, a cookie-less client loaded the public form (no `Set-Cookie`) and submitted it (201 with a receipt), and the manager exported a CSV with the formula answer neutralized. The ZIP is rebuilt for the real release, so its checksum will differ.
+
+Not run here, and covered by CI or still open: MySQL 8.4 and PHP 8.4 (CI jobs), a real shared-hosting account, a real SMTP server, and a real browser (no browser could be installed in the build environment, so there are no screenshots yet and the iframe was checked through its headers, not by loading it on a second site).
+
+## FormKit cases
 
 | Case | Result | Evidence |
 | --- | --- | --- |
-| S-T01 Installer without a secret, then after setup | Pass | `InstallerTest`: locked page reveals no paths; short secrets ignored; wrong secrets rate-limited after 5 tries; failed database check writes nothing; after setup `/install`, unlock and submit all return 404 even with a new secret. Release ZIP run: `/install` 403 before the secret, 404 after setup, secret file removed, `.env` mode 600. |
-| S-T02 Cross-workspace replay | Pass | `WorkspaceIsolationTest`: overlapping slugs; replayed show, settings, activity, export, download, delete, retry and transfer requests return 404; no record, email, activity or delivery change on the target. Operators get 404 on workspaces they do not belong to. |
-| S-T03 Member removed with an open Livewire screen | Pass | `MembershipTest`: the next Livewire request fails while rehydrating and the change is not saved; the full page and the CSV export return 404. Exports run synchronously, so no queued export can outlive the revocation. A demoted manager is refused (403) on the next action. |
-| S-T04 Hidden fields to raise privileges | Pass | `PrivilegeEscalationTest` and `RegistrationTest`: `is_operator`, `email_verified_at`, `current_workspace_id`, `owner_user_id` and `slug` are ignored; the owner role cannot be granted by invitation or role change; the locked Livewire workspace id cannot be changed. |
-| S-T05 Repeat a successful public request | Pass for the starter's flows | Accepting an invitation twice creates one membership and one activity entry; each email has a unique outbox key and a sent email is not retried. The starter has no public business form; products that add one (forms, bookings, payments) must add an idempotency key and their own test. |
-| S-T06 SMTP and cron disabled | Pass | `MailAndCronOutageTest`: invitations are saved when SMTP fails; the members page shows "Email not sent yet" with a Retry button; the dashboard counts waiting emails and says scheduled tasks are not running; expiry is enforced on every request without cron; retries stop after the configured limit. |
-| S-T07 Disallowed upload and private path | Pass | `PrivateFilesTest`: PHP, HTML, SVG, a PHP file renamed to .png, a .txt with a script tag and an oversized PDF are rejected; nothing is written to disk. `/storage/...` paths return 404; guests are sent to sign in and non-members get 404; quarantined files are not served. Release ZIP run: `/.env`, `/composer.json`, `/storage/logs/laravel.log` and `/.git/config` return 404. |
-| S-T08 Long labels, keyboard and 360 px | Partly verified | `InterfaceTest`: every page has a skip link, a main landmark and a viewport; every control has a label; errors use `role="alert"`, `aria-invalid` and `aria-describedby`; the mobile menu is a native disclosure that works by keyboard without scripts; long names wrap. **Still to do:** a manual pass in a real browser at 360 px with keyboard only. No browser was available in the build environment. |
-| S-T09 Restore a snapshot to a separate account | Pass | `BackupRestoreTest` on SQLite, MariaDB and MySQL: sign-in hash, encrypted invitation token, file bytes and every table's row count match. Release ZIP drill: backup with a password, restore into a fresh extraction and an empty MariaDB database, `/install` stays closed, owner signs in and opens the private file. Total drill time 4.4 s, restore step 0.2 s. |
-| S-T10 Upgrade the previous release | Not applicable | 0.1.0 is the first release, so there is no earlier version to upgrade from. Migrations were rolled back and re-applied on MariaDB without errors. The procedure is in `docs/UPGRADE.md`. |
+| A03-T01 Omit a required email and add an unknown key | Pass | `PublicFormTest::test_missing_required_email_and_unknown_key_store_nothing`: 422 with an error summary, the email error and the unknown-answer error; typed answers are kept; no submission, value or alert row. The same page then submits normally. |
+| A03-T02 Publish v2 while a visitor has v1 open | Pass | `PublicFormTest::test_a_submission_against_a_superseded_version_gets_409…`: the v1 page gets 409 with a reload link and stores nothing; the stored v1 response still shows "Budget" and "Under $5k" after the labels changed in v2. `ResponsesTest` checks the same for the inbox and the per-version CSV. |
+| A03-T03 Double-click submit with one request key | Pass | `PublicFormTest::test_a_double_click…`: 201 then 200 with the same receipt, one submission, three values, one alert. `SubmissionRetryTest` covers a request that loses the insert race. `SubmissionRaceTest` (MariaDB) runs four processes with one key at the same instant: one submission, one alert, every process gets the receipt; instrumented runs showed three of the four losing the race each time. |
+| A03-T04 A value starting with = in a text field | Pass | `ResponsesTest::test_export_neutralizes_formulas…`: the CSV cell is `'=HYPERLINK(...)`; the stored value is unchanged. Repeated in the ZIP smoke test with `=SUM(1,2)`. |
+| A03-T05 SMTP off, then submit a valid form | Pass | `ResponseAlertTest::test_with_smtp_down…`: the response is saved, the alert stays pending with its error code, managers see "not sent yet" in the inbox, the owner's Retry sends it once. Alerts never contain answers and are cancelled for a recipient who lost access. |
+| A03-T06 Embed from an unapproved origin | Pass (headers) | `PublicFormTest::test_framing_is_limited…`: `frame-ancestors 'self'` plus only the approved origins, no `X-Frame-Options` when origins are listed (`SAMEORIGIN` otherwise); the hosted page and an embedded submission still work. A browser loading the iframe on a second site is still to do. |
+
+Ticket completion conditions: A03-01 (renamed field keeps its key and historical labels) `FormBuilderTest`, `PublishingTest`; A03-02 (six types added, reordered, validated) `FormBuilderTest`, `FormSchemaTest`; A03-03 (hosted and iframe without third-party cookies) `PublicFormTest` asserts no cookies on view and submit; A03-04 (no duplicate answers from invalid or repeated requests) the cases above plus nonce tampering, expiry, spam trap, throttle and size limit; A03-05 (manager reads, filters, exports, deletes) `ResponsesTest`.
+
+## Shared cases
+
+| Case | Result | Evidence |
+| --- | --- | --- |
+| S-T01 Installer without a secret, then after setup | Pass | Starter `InstallerTest` unchanged and passing; ZIP smoke test above. |
+| S-T02 Cross-workspace replay | Pass | `FormBuilderTest` and `ResponsesTest`: another workspace's form, draft, publish, response, delete and export return 404 and change nothing; starter `WorkspaceIsolationTest` still passes. |
+| S-T03 Member removed with an open Livewire screen | Pass | `FormAccessChecksTest`: a member removed with the builder open gets 404 on save and the draft is unchanged; a demoted manager is refused publish and export. Exports are streamed synchronously. |
+| S-T04 Hidden fields to raise privileges | Pass | `FormAccessChecksTest`: `workspace_id`, `slug`, `state`, `active_version_id` and `created_by` sent to settings or create are ignored. Public answers are checked against the schema and unknown keys are refused. |
+| S-T05 Repeat a successful public request | Pass | Request key unique per form; a repeat returns the first receipt with no second submission or alert (A03-T03). |
+| S-T06 SMTP and cron disabled | Pass | A03-T05 above; starter `MailAndCronOutageTest` still passes. Retention is enforced on every inbox and export request, so it does not wait for the daily purge. |
+| S-T07 Disallowed upload and private path | Pass (starter) | FormKit adds no uploads (deferred). Starter `PrivateFilesTest` passes; ZIP smoke test checked private paths. |
+| S-T08 Long labels, keyboard and 360 px | Partly verified | `FormAccessChecksTest`: every form screen and the public form have a main landmark and viewport, long titles wrap, and every visible control has a label. The public form has an error summary with links, `aria-invalid` and `aria-describedby`, and works without scripts. **Still to do:** a manual pass in a real browser at 360 px with keyboard only. |
+| S-T09 Restore a snapshot to a separate account | Pass | `BackupRestoreTest` now includes a live form and a response: table counts match, the active version pointer and the stored answer survive restore (SQLite and MariaDB). |
+| S-T10 Upgrade the previous release | Not applicable | 0.1.0 is the first FormKit release. Migrations were rolled back and re-applied on MariaDB. |
 
 ## Problems found and fixed during these checks
 
-- The installer's empty-database check could see tables from other databases on the same MySQL or MariaDB server. It now lists only the target database.
-- The release ZIP returned errors before setup because the framework defaults expected a database session store. Defaults are now file sessions and cache, the sync queue and MySQL.
-- Source installs could leave version history inside `vendor/` in the ZIP; the release script now removes it.
-- A test email sent with the log mailer counted as working email. It no longer does.
-
-## Generated application
-
-`scripts/new-app.sh ../linkbio "LinkBio"` produced a separate repository that installed its dependencies, built assets, migrated on MariaDB, installed an owner with `starter:install`, passed its copy of the test suite and served the sign-in page and the owner's dashboard.
+- The submission nonce first used the system clock, so expiry could not be tested with time travel; it now uses the application clock.
+- The race test first left committed rows behind for later tests on MariaDB; it now empties the tables when it finishes.
