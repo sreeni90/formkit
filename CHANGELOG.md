@@ -10,3 +10,7 @@
 - Idempotent submissions: a repeated request key returns the first receipt. Superseded versions get 409.
 - Inbox with date and version filters, labels from the answered version, confirmed deletion, per-version spreadsheet-safe CSV export and retention purge.
 - New-response alerts through the outbox, without the answers.
+- Browser pass for check S-T08 in GitHub Actions: headless Chrome at 360 px with long names, keyboard only, plus screenshots at 360 px and 1280 px.
+- Fixed: a field with help text kept only its error message for screen readers; it now announces both.
+- Fixed: a wrong current password in the change-password form also showed beside the profile form's password field; each form now keeps its own errors.
+- Fixed: an unanswered required question said "Answer Which days...?."; it now says "Please answer: Which days...?".

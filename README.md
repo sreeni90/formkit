@@ -33,6 +33,16 @@ After publishing, the form's **Publish and share** page shows the hosted URL and
 
 Add the client's website (for example `https://www.client.example`) under the form's **Settings**. Browsers refuse to show the iframe on any other site through `Content-Security-Policy: frame-ancestors`. The hosted page works everywhere.
 
+## Screenshots
+
+At 360 px, from the keyboard-only browser pass (more, and 1280 px versions, in [docs/screenshots](docs/screenshots/README.md)):
+
+<p>
+<img src="docs/screenshots/public-form-360.png" alt="Public form at 360 px with long questions" width="200">
+<img src="docs/screenshots/public-form-error-360.png" alt="Public form with errors at 360 px" width="200">
+<img src="docs/screenshots/builder-360.png" alt="Form builder at 360 px" width="200">
+</p>
+
 ## Requirements
 
 | Component | Supported targets |
