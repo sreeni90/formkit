@@ -2,7 +2,7 @@
 
 Self-hosted, embeddable forms for agencies. Build a form, publish it, paste one line into a client's website and collect leads. When the questions change later, every answer stays tied to the wording the visitor actually saw.
 
-Status: **0.1.0, not yet released.** Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `STARTER_VERSION` and `.starter-origin`).
+Status: **0.1.0, released 2026-12-22** ([release page](https://github.com/sreeni90/formkit/releases/tag/v0.1.0)). Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `STARTER_VERSION` and `.starter-origin`).
 
 ## What it does
 

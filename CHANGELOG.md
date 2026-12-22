@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.1.0)
+## 0.1.0 (2026-12-22)
 
 - Generated from the shared starter 0.1.0 (eb6c821).
 - Forms with versioned schemas and stable field keys; six field types.
