@@ -1,5 +1,5 @@
 <x-layouts.guest :title="config('app.name')">
-    <p class="mb-6 text-zinc-700 dark:text-zinc-300">A self-hosted application built on the shared starter.</p>
+    <p class="mb-6 text-zinc-700 dark:text-zinc-300">Self-hosted, embeddable forms. Build a form, publish it and collect responses that stay tied to the questions people saw.</p>
     <div class="flex flex-wrap gap-3">
         @auth
             <a href="{{ route('dashboard') }}" class="btn-primary">Open dashboard</a>

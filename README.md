@@ -1,23 +1,37 @@
 # FormKit
 
-Built on the shared Laravel SaaS Starter 0.1.0. Replace this README with the product's own purpose, screenshot and demo before the first release.
+Self-hosted, embeddable forms for agencies. Build a form, publish it, paste one line into a client's website and collect leads. When the questions change later, every answer stays tied to the wording the visitor actually saw.
 
-A shared, self-hosted starting point for small Laravel SaaS applications. It provides accounts, workspaces with roles, invitations, private file uploads, an email outbox, a browser installer and portable backups, and it runs on ordinary shared hosting.
+Status: **0.1.0, not yet released.** Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `STARTER_VERSION` and `.starter-origin`).
 
-Ten independent applications are planned on top of it (LinkBio, ShortLink, FormKit, FeedBoard, DocSpace, TaskFlow, ClientDesk, InvoiceKit, SupportDesk and BookSlot). Each is generated from this starter as its own repository.
+## What it does
 
-Status: **0.1.0, not yet released.** Names and the support matrix are provisional until the release checks pass on real hosts.
+- **Builder:** text, email, number, single choice, multiple choice and dropdown fields, with labels, help text, required flags, length or value limits and options. Reorder with buttons. Every field has a stable ID, so renaming a label never detaches old answers.
+- **Preview and publish:** the preview renders the draft exactly like the public form and checks answers without storing them. Publishing freezes the draft as a numbered version in one transaction. Close a form and reopen it later on its latest published version.
+- **Public form:** a hosted page and an iframe embed that use no cookies at all, so they work when browsers block third-party cookies. Accessible labels and error summary, spam trap, rate limit, size limit and a signed one-use submission key. Answers are kept after a correctable error.
+- **Safe submissions:** a double click or network retry returns the same receipt instead of a second copy. A visitor still on an older version gets a 409 and a link to reload. Unknown answer keys are refused.
+- **Inbox:** filter by date and version, read answers against the labels of the version they were given to, delete with confirmation, and export one version at a time as spreadsheet-safe CSV.
+- **Settings per form:** alert recipient (a verified manager), websites allowed to embed it, retention period and a plain-text thank-you message. Alerts say that a response arrived; the answers stay in the app. If email is down the response is still saved and the alert waits in the outbox with a Retry button.
+- Everything from the starter: workspaces with members, managers and an owner, invitations, browser installer, email outbox, portable backups, and no Redis, queue worker or Docker.
 
-## What you get
+## Who does what
 
-- **Accounts:** registration modes (open, invite-only, closed), email verification, throttled sign-in, password reset and password confirmation.
-- **Workspaces:** members, managers and an owner; invitations accepted once with the matching verified address; removal that takes effect on the next click; ownership transfer and deletion behind password confirmation.
-- **Isolation:** every workspace route and Livewire action re-checks the active membership; records from other workspaces return 404.
-- **Private files:** content-checked uploads stored under random names outside the web root, downloaded only through a policy check.
-- **Email outbox:** saved work never depends on email. Failed emails stay visible and are retried by cron or by hand.
-- **Installer:** a browser installer gated by a one-time secret file, with read-only server checks, a resumable journal and a permanent close.
-- **Backups:** `starter:backup` and `starter:restore` produce and verify portable, optionally encrypted ZIPs without `mysqldump`.
-- **Interface:** Blade, Livewire and Tailwind; mobile menu, dark theme, keyboard-friendly forms with labelled fields.
+| Role | Can |
+| --- | --- |
+| Member | Create forms, edit drafts, preview. |
+| Manager | Publish, close and reopen, change form settings, read, export and delete responses. |
+| Owner | Everything a manager can, plus members, ownership and manual email retries. |
+| Visitor | Submit a live form. No account, no cookies. |
+
+## Embedding
+
+After publishing, the form's **Publish and share** page shows the hosted URL and an embed snippet:
+
+```html
+<iframe src="https://forms.example.com/f/request-a-quote-ab12cd?embed=1" title="Request a quote" style="width:100%;min-height:640px;border:0" loading="lazy"></iframe>
+```
+
+Add the client's website (for example `https://www.client.example`) under the form's **Settings**. Browsers refuse to show the iframe on any other site through `Content-Security-Policy: frame-ancestors`. The hosted page works everywhere.
 
 ## Requirements
 
@@ -28,7 +42,7 @@ Status: **0.1.0, not yet released.** Names and the support matrix are provisiona
 | Database | MySQL 8.4 or MariaDB 10.11, InnoDB, utf8mb4 |
 | Services | SMTP recommended, cron optional. No Redis, queue worker, daemon or Docker. |
 
-Tested in development on PHP 8.3 with MariaDB 10.11, MySQL 8.0 and SQLite. MySQL 8.4 and PHP 8.4 are covered by CI. See [docs/CHECKS.md](docs/CHECKS.md).
+Tested in development on PHP 8.3 with MariaDB 10.11 and SQLite. MySQL 8.4 and PHP 8.4 are covered by CI. See [docs/CHECKS.md](docs/CHECKS.md).
 
 ## Quick start for developers
 
@@ -37,18 +51,19 @@ composer install && npm ci && npm run build
 cp .env.example .env && php artisan key:generate
 # set DB_* in .env
 php artisan migrate
-php artisan starter:install
+php artisan starter:install   # creates the owner and first workspace
 php artisan serve
 php artisan test
 ```
 
 ## Documentation
 
+- [Using FormKit](docs/FORMKIT.md): building, publishing, embedding, the inbox, limits and the demo script
 - [Install](docs/INSTALL.md): release ZIP with the browser installer, or a source checkout
 - [Hosting](docs/HOSTING.md): host checklist, cron, troubleshooting
 - [Upgrade](docs/UPGRADE.md) and [Backup and recovery](docs/RECOVERY.md)
 - [Architecture](docs/ARCHITECTURE.md) and [Generating an application](docs/GENERATING-AN-APP.md)
-- [Shared checks](docs/CHECKS.md) and the [release checklist](docs/release-checklist.md)
+- [Checks](docs/CHECKS.md): FormKit cases A03-T01 to A03-T06 and shared cases S-T01 to S-T10 and the [release checklist](docs/release-checklist.md)
 - [Contributing](CONTRIBUTING.md), [Security policy](SECURITY.md), [Changelog](CHANGELOG.md)
 
 ## License

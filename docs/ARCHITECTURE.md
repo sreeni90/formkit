@@ -54,3 +54,7 @@ Registration never grants a membership. Invitations are accepted once, by POST, 
 3. Put routes inside the `w/{ws}` group and load records through the workspace.
 4. Add feature tests for the happy path, a role that is refused (403) and a cross-workspace replay (404).
 5. Add new tables to the isolation test and check that `starter:backup` picks them up (it backs up every table that is not a framework table).
+
+## FormKit
+
+FormKit's own code lives in `app/Forms`, `app/Actions/Forms`, `app/Http/Controllers/Forms`, `app/Livewire/Forms` and `routes/forms.php`. The public form routes are registered outside the `web` middleware group, so they start no session and set no cookies; a signed nonce binds each submission to the form, version and request key. See [FORMKIT.md](FORMKIT.md) for the tables and behaviour.

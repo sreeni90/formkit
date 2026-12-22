@@ -18,6 +18,10 @@ Releases built on this starter run Laravel 13, which receives security fixes unt
 
 Fixes are released as a patch version with an advisory that lists the affected versions, the impact and the update steps. Reporters are credited unless they ask not to be. Because each application generated from this starter is a separate repository, a starter fix is followed by a patch release in every affected application.
 
+## Public form endpoint
+
+`/f/{slug}` and `/f/{slug}/responses` accept anonymous traffic by design. They carry no session or user, accept only answers that match the published schema, and are rate limited. Reports about bypassing the nonce, storing duplicate or unexpected answers, framing a form from an unapproved site, or reading responses without a manager role are in scope.
+
 ## Scope notes for operators
 
-Each operator is responsible for their hosting account, local rules, customer notices and retention choices. Keep `.env`, `storage/` and backups outside the web root, keep `APP_DEBUG=false` in production, and store the `APP_KEY` separately from backups.
+Each operator is responsible for their hosting account, local rules, customer notices and retention choices. Do not use FormKit for sensitive regulated data. Keep `.env`, `storage/` and backups outside the web root, keep `APP_DEBUG=false` in production, and store the `APP_KEY` separately from backups.
