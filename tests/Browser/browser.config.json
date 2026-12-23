@@ -25,7 +25,7 @@
         "^/reset-password",
         "/files/\\d+$"
     ],
-    "maxPages": 30,
+    "maxPages": 40,
     "errorForms": [
         {
             "name": "sign in with a wrong password",
@@ -80,6 +80,15 @@
             "fields": {
                 "#field-title": "A volunteer application form whose title keeps going and going A volunteer application form whose title keeps going and going A volunteer application form whose title keeps going and going A volunteer application form whose title keeps going and going "
             }
+        },
+        {
+            "name": "webhook address on a local network",
+            "path": "/w/{ws}/forms/1/webhooks",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-url": "https://localhost/hooks/formkit"
+            }
         }
     ],
     "keyScreens": [
@@ -127,6 +136,11 @@
             "name": "response",
             "match": "^/w/[^/]+/responses/\\d+$",
             "label": "One response"
+        },
+        {
+            "name": "webhooks",
+            "match": "^/w/[^/]+/forms/1/webhooks$",
+            "label": "Webhooks and delivery log"
         },
         {
             "name": "new-form-error",

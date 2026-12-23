@@ -39,8 +39,15 @@ Use the panel's actual PHP binary and path. If the panel has separate time field
 | Email retries | Every minute, bounded batches (`deliveries:retry`). | Owners see "Email not sent yet" and can press **Retry**. |
 | Expired invitations | Removed daily after 30 days (`invitations:purge`). | Still refused on every request; rows stay until removed. |
 | Heartbeat | Recorded every minute (`starter:heartbeat`). | Dashboard and **Installation** say scheduled tasks are not running. |
+| Webhook retries | Every minute, bounded batches (`formkit:webhooks-retry`). | The first attempt still happens when the response arrives; failed deliveries wait for a manager's **Retry now**. |
+| Response and webhook log clean-up | Daily (`formkit:purge-responses`, `formkit:webhooks-prune`). | Responses past retention stay hidden from the inbox and exports; rows and files remain until it runs. |
 
 On a five-minute plan everything still works; retries just happen less often.
+
+## Uploads and webhooks
+
+- File upload fields need PHP's `upload_max_filesize` and `post_max_size` at least as large as the biggest file a form accepts (up to 10 MB). Many shared hosts default to 2 MB; raise them in the panel's PHP settings. The builder shows a warning when they are smaller.
+- Webhooks need outbound HTTPS from PHP (the curl extension). Some hosts block outbound connections; ask for port 443 to be open. A host that blocks it shows "the connection failed" in the delivery log.
 
 ## Never expose the project root
 

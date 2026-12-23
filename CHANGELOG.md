@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Conditional fields: a field can be shown only when an earlier answer is, or is not, a given value, or is or is not answered. The public form and the preview show and hide fields as visitors answer; without JavaScript every field is shown with a note saying when it is needed. The server applies the same rules: a hidden field is never required and an answer to it is never stored. A field that depends on a hidden field is hidden too.
+- File uploads: a new File upload field accepts PDF, images (PNG, JPEG, GIF, WebP) or plain text and CSV, up to a size the builder sets (1 to 10 MB, at most 5 file fields per form). The extension must match the file's content, and markup or scripts are refused. Files are stored under random private names, count against a 1 GB quota per workspace, and only managers can download them, always as a download. Deleting or purging a response deletes its files. A form that has to be corrected asks the visitor to choose the file again.
+- Webhooks: each form can post every new response to up to three https addresses, as JSON signed with HMAC-SHA256 (`FormKit-Signature`), after the response is saved. Addresses on private or local networks are refused when added and again when sent, the checked address is pinned for the request and redirects are not followed. Failed deliveries are retried after 1, 5, 15, 60 and 180 minutes (`formkit:webhooks-retry`, every minute), then marked failed with a Retry button. Managers can send a test event, pause, replace the secret (shown once) and read a delivery log, kept for 30 days (`formkit:webhooks-prune`, daily). See [docs/WEBHOOKS.md](docs/WEBHOOKS.md).
+- The CSV export lists a file answer as its name and size.
+- Updated Laravel to 13.49.
 - Publishing a release now builds the install ZIP and its SHA-256 file and attaches both to the release (`.github/workflows/release.yml`). The README explains how to install v0.1.0, which has no ZIP.
 
 ## 0.1.0 (2026-12-22)

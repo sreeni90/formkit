@@ -57,4 +57,4 @@ Registration never grants a membership. Invitations are accepted once, by POST, 
 
 ## FormKit
 
-FormKit's own code lives in `app/Forms`, `app/Actions/Forms`, `app/Http/Controllers/Forms`, `app/Livewire/Forms` and `routes/forms.php`. The public form routes are registered outside the `web` middleware group, so they start no session and set no cookies; a signed nonce binds each submission to the form, version and request key. See [FORMKIT.md](FORMKIT.md) for the tables and behaviour.
+FormKit's own code lives in `app/Forms`, `app/Webhooks`, `app/Actions/Forms`, `app/Http/Controllers/Forms`, `app/Livewire/Forms` and `routes/forms.php`. Conditions are evaluated by `FormSchema::visibility()` on the server and mirrored in `resources/js/conditions.js` for the page. Webhook deliveries work like the email outbox: a row is written in the response's transaction and attempted after commit, with a lease, retries and a log. The public form routes are registered outside the `web` middleware group, so they start no session and set no cookies; a signed nonce binds each submission to the form, version and request key. See [FORMKIT.md](FORMKIT.md) for the tables and behaviour.

@@ -2,15 +2,18 @@
 
 Self-hosted, embeddable forms for agencies. Build a form, publish it, paste one line into a client's website and collect leads. When the questions change later, every answer stays tied to the wording the visitor actually saw.
 
-Status: **0.1.0, released 2026-12-22** ([release page](https://github.com/sreeni90/formkit/releases/tag/v0.1.0)). Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `STARTER_VERSION` and `.starter-origin`).
+Status: **0.1.0, released 2026-12-22** ([release page](https://github.com/sreeni90/formkit/releases/tag/v0.1.0)); conditional fields, file uploads and webhooks are on `main` for 0.2.0. Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `STARTER_VERSION` and `.starter-origin`).
 
 ## What it does
 
-- **Builder:** text, email, number, single choice, multiple choice and dropdown fields, with labels, help text, required flags, length or value limits and options. Reorder with buttons. Every field has a stable ID, so renaming a label never detaches old answers.
+- **Builder:** text, email, number, single choice, multiple choice, dropdown and file upload fields, with labels, help text, required flags, length or value limits and options. Reorder with buttons. Every field has a stable ID, so renaming a label never detaches old answers.
+- **Conditional fields:** show a field only when an earlier answer matches, such as a deadline question only for the larger budget. The server applies the same rules, so a hidden field is never required and its answer is never stored.
+- **File uploads:** accept PDFs, images or text and CSV files up to a size you choose. Each file's content must match its type, files are stored privately and only managers can download them.
 - **Preview and publish:** the preview renders the draft exactly like the public form and checks answers without storing them. Publishing freezes the draft as a numbered version in one transaction. Close a form and reopen it later on its latest published version.
 - **Public form:** a hosted page and an iframe embed that use no cookies at all, so they work when browsers block third-party cookies. Accessible labels and error summary, spam trap, rate limit, size limit and a signed one-use submission key. Answers are kept after a correctable error.
 - **Safe submissions:** a double click or network retry returns the same receipt instead of a second copy. A visitor still on an older version gets a 409 and a link to reload. Unknown answer keys are refused.
 - **Inbox:** filter by date and version, read answers against the labels of the version they were given to, delete with confirmation, and export one version at a time as spreadsheet-safe CSV.
+- **Webhooks:** post each new response as signed JSON to up to three https addresses, with automatic retries, a test button and a delivery log. See [docs/WEBHOOKS.md](docs/WEBHOOKS.md).
 - **Settings per form:** alert recipient (a verified manager), websites allowed to embed it, retention period and a plain-text thank-you message. Alerts say that a response arrived; the answers stay in the app. If email is down the response is still saved and the alert waits in the outbox with a Retry button.
 - Everything from the starter: workspaces with members, managers and an owner, invitations, browser installer, email outbox, portable backups, and no Redis, queue worker or Docker.
 
@@ -19,7 +22,7 @@ Status: **0.1.0, released 2026-12-22** ([release page](https://github.com/sreeni
 | Role | Can |
 | --- | --- |
 | Member | Create forms, edit drafts, preview. |
-| Manager | Publish, close and reopen, change form settings, read, export and delete responses. |
+| Manager | Publish, close and reopen, change form settings and webhooks, read, export and delete responses, download files sent with them. |
 | Owner | Everything a manager can, plus members, ownership and manual email retries. |
 | Visitor | Submit a live form. No account, no cookies. |
 
@@ -74,7 +77,8 @@ php artisan test
 
 ## Documentation
 
-- [Using FormKit](docs/FORMKIT.md): building, publishing, embedding, the inbox, limits and the demo script
+- [Using FormKit](docs/FORMKIT.md): building, conditions, file uploads, publishing, embedding, the inbox, limits and the demo script
+- [Webhooks](docs/WEBHOOKS.md): the payload, checking the signature, retries and address rules
 - [Install](docs/INSTALL.md): release ZIP with the browser installer, or a source checkout
 - [Hosting](docs/HOSTING.md): host checklist, cron, troubleshooting
 - [Upgrade](docs/UPGRADE.md) and [Backup and recovery](docs/RECOVERY.md)

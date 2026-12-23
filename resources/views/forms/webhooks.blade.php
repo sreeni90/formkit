@@ -68,45 +68,28 @@
         @if ($deliveries->isEmpty())
             <p class="text-sm">Nothing sent yet.</p>
         @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <caption class="sr-only">Recent webhook deliveries, newest first</caption>
-                    <thead>
-                        <tr class="border-b border-zinc-200 dark:border-zinc-700">
-                            <th scope="col" class="py-2 pr-4">Created ({{ $workspace->timezone }})</th>
-                            <th scope="col" class="py-2 pr-4">Event</th>
-                            <th scope="col" class="py-2 pr-4">Result</th>
-                            <th scope="col" class="py-2">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($deliveries as $delivery)
-                            <tr class="border-b border-zinc-100 align-top dark:border-zinc-800">
-                                <td class="py-2 pr-4 whitespace-nowrap">{{ $delivery->created_at->timezone($workspace->timezone)->format('Y-m-d H:i') }}</td>
-                                <td class="py-2 pr-4">
-                                    {{ $delivery->event === 'ping' ? 'Test' : 'Response '.($delivery->submission?->receipt ?? '(deleted)') }}
-                                    @if ($webhooks->count() > 1)<span class="block break-all text-xs text-zinc-600 dark:text-zinc-400">{{ $delivery->webhook->url }}</span>@endif
-                                </td>
-                                <td class="py-2 pr-4">
-                                    {{ ucfirst($delivery->state) }}@if ($delivery->response_status), HTTP {{ $delivery->response_status }}@endif.
-                                    {{ $delivery->tries }} {{ \Illuminate\Support\Str::plural('try', $delivery->tries) }}.
-                                    @if ($delivery->state !== 'sent' && $delivery->last_error)
-                                        <span class="block text-zinc-600 dark:text-zinc-400">{{ ucfirst(\App\Http\Controllers\Forms\WebhookController::reason($delivery->last_error)) }}.</span>
-                                    @endif
-                                    @if ($delivery->state === 'pending' && $delivery->next_try_at)
-                                        <span class="block text-zinc-600 dark:text-zinc-400">Next try {{ $delivery->next_try_at->timezone($workspace->timezone)->format('H:i') }}.</span>
-                                    @endif
-                                </td>
-                                <td class="py-2">
-                                    @if ($delivery->event === 'response.created' && $delivery->isRetryable())
-                                        <form method="POST" action="{{ route('forms.webhooks.retry', [$workspace->slug, $form->id, $delivery->id]) }}">@csrf<button class="btn-secondary">Retry now</button></form>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <ul class="grid gap-2">
+                @foreach ($deliveries as $delivery)
+                    <li class="card flex flex-wrap items-start gap-3 text-sm">
+                        <div class="min-w-0 grow">
+                            <p class="font-medium">
+                                {{ $delivery->event === 'ping' ? 'Test event' : 'Response '.($delivery->submission?->receipt ?? '(deleted)') }}:
+                                {{ ucfirst($delivery->state) }}@if ($delivery->response_status), HTTP {{ $delivery->response_status }}@endif
+                            </p>
+                            <p class="text-zinc-600 dark:text-zinc-400">
+                                {{ $delivery->created_at->timezone($workspace->timezone)->format('Y-m-d H:i') }} ({{ $workspace->timezone }}),
+                                {{ $delivery->tries }} {{ \Illuminate\Support\Str::plural('try', $delivery->tries) }}.
+                                @if ($delivery->state !== 'sent' && $delivery->last_error) {{ ucfirst(\App\Http\Controllers\Forms\WebhookController::reason($delivery->last_error)) }}. @endif
+                                @if ($delivery->state === 'pending' && $delivery->next_try_at) Next try at {{ $delivery->next_try_at->timezone($workspace->timezone)->format('H:i') }}. @endif
+                            </p>
+                            @if ($webhooks->count() > 1)<p class="break-all text-xs text-zinc-600 dark:text-zinc-400">{{ $delivery->webhook->url }}</p>@endif
+                        </div>
+                        @if ($delivery->event === 'response.created' && $delivery->isRetryable())
+                            <form method="POST" action="{{ route('forms.webhooks.retry', [$workspace->slug, $form->id, $delivery->id]) }}">@csrf<button class="btn-secondary">Retry now</button></form>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
         @endif
     </section>
 </x-layouts.app>

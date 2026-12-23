@@ -10,6 +10,7 @@ Include the affected version, the steps to reproduce, and what an attacker could
 
 | Version | Supported |
 | --- | --- |
+| 0.2.x | Yes |
 | 0.1.x | Yes, until 0.2.0 is released plus 90 days |
 
 Releases built on this starter run Laravel 13, which receives security fixes until March 17, 2028.
@@ -21,6 +22,10 @@ Fixes are released as a patch version with an advisory that lists the affected v
 ## Public form endpoint
 
 `/f/{slug}` and `/f/{slug}/responses` accept anonymous traffic by design. They carry no session or user, accept only answers that match the published schema, and are rate limited. Reports about bypassing the nonce, storing duplicate or unexpected answers, framing a form from an unapproved site, or reading responses without a manager role are in scope.
+
+## File uploads and webhooks
+
+Visitors' files are checked by extension and content, stored under random private names and served only to managers of the workspace, as downloads. They are not scanned for malware. Webhook addresses must be https on a public address: private, loopback, link-local and other reserved ranges are refused when the address is added and again when each delivery is sent, the checked IP is pinned for the request, and redirects are not followed. Reports about reading another workspace's files, serving a file inline, making FormKit call an internal address, or forging or replaying a signature are in scope.
 
 ## Scope notes for operators
 

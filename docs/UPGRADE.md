@@ -6,6 +6,7 @@ Keep the current release available until the new one passes its checks. Never re
 
 | Upgrading to | From |
 | --- | --- |
+| 0.2.0 | 0.1.0. One migration adds three tables (`submission_files`, `form_webhooks`, `webhook_deliveries`); existing forms, versions and responses are not changed. No new environment keys are required. |
 | 0.1.0 | First release; there is nothing to upgrade from yet. |
 
 Each release lists here which earlier versions it accepts.
