@@ -7,7 +7,8 @@
     @if (! $schema['fields'])
         <p>The draft has no fields yet. Add some in the builder.</p>
     @else
-        <form method="POST" action="{{ route('forms.preview', [$workspace->slug, $form->id]) }}" novalidate class="card max-w-xl bg-white text-zinc-900">
+        <form method="POST" action="{{ route('forms.preview', [$workspace->slug, $form->id]) }}" novalidate class="card max-w-xl bg-white text-zinc-900"
+            @if (collect($schema['fields'])->contains('type', 'file')) enctype="multipart/form-data" @endif>
             @csrf
             @include('forms._fields', ['schema' => $schema, 'values' => $values, 'answerErrors' => $answerErrors])
             <div class="mt-6 border-t border-zinc-200 pt-4">

@@ -10,12 +10,12 @@ class FormSchemaTest extends TestCase
 {
     use BuildsForms;
 
-    public function test_all_six_field_types_normalize(): void
+    public function test_every_field_type_normalizes(): void
     {
         $fields = array_map(fn ($type) => FormSchema::newField($type), array_keys(FormSchema::TYPES));
         $schema = FormSchema::normalize(['fields' => $fields]);
 
-        $this->assertSame(['text', 'email', 'number', 'single', 'multiple', 'dropdown'], array_column($schema['fields'], 'type'));
+        $this->assertSame(['text', 'email', 'number', 'single', 'multiple', 'dropdown', 'file'], array_column($schema['fields'], 'type'));
         $this->assertCount(2, $schema['fields'][3]['options']);
         $this->assertSame('Send', $schema['submit_label']);
     }
@@ -36,7 +36,8 @@ class FormSchemaTest extends TestCase
     public function test_bad_schemas_are_rejected_with_editor_paths(): void
     {
         $cases = [
-            'fields.0.type' => ['fields' => [['key' => 'f_x', 'type' => 'file', 'label' => 'Upload']]],
+            'fields.0.type' => ['fields' => [['key' => 'f_x', 'type' => 'payment', 'label' => 'Pay']]],
+            'fields.0.accept' => ['fields' => [['key' => 'f_x', 'type' => 'file', 'label' => 'Upload', 'accept' => []]]],
             'fields.0.label' => ['fields' => [['key' => 'f_x', 'type' => 'text', 'label' => '']]],
             'fields.0.options' => ['fields' => [['key' => 'f_x', 'type' => 'dropdown', 'label' => 'Size', 'options' => []]]],
             'fields.0.max' => ['fields' => [['key' => 'f_x', 'type' => 'number', 'label' => 'Seats', 'min' => 10, 'max' => 2]]],

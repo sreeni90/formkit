@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -60,10 +61,12 @@ class ResponseController extends Controller
         $this->authorize('viewResponses', $form);
 
         $answers = $record->answers();
+        $files = $record->files()->where('state', 'clean')->get()->keyBy('field_key');
         $rows = array_map(fn ($field) => [
             'label' => $field['label'],
             'type' => $field['type'],
             'value' => FormSchema::display($field, $answers[$field['key']] ?? null),
+            'file' => $field['type'] === 'file' ? $files->get($field['key']) : null,
         ], $record->version->fields());
 
         return view('responses.show', [
@@ -84,6 +87,25 @@ class ResponseController extends Controller
 
         return redirect()->route('forms.responses', [$current->workspace->slug, $form->id])
             ->with('status', 'Response '.$record->receipt.' deleted.')->setStatusCode(303);
+    }
+
+    /** A visitor's file, for managers only. Always a download, never shown inline. */
+    public function file(Request $request, CurrentWorkspace $current, string $submission, string $file): StreamedResponse
+    {
+        [$record, $form] = $this->submissionIn($current, $submission);
+        $this->authorize('viewResponses', $form);
+
+        $stored = $record->files()->whereKey($file)->where('state', 'clean')->firstOrFail();
+        abort_unless(Storage::disk('local')->exists($stored->disk_path), 404);
+
+        ActivityLogger::record($current->workspace, $request->user(), 'response.file_downloaded', $form, ['receipt' => $record->receipt, 'name' => $stored->original_name]);
+
+        return Storage::disk('local')->download($stored->disk_path, $stored->original_name, [
+            'Content-Type' => $stored->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     public function export(Request $request, CurrentWorkspace $current, string $form): StreamedResponse

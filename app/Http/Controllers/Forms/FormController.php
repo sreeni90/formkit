@@ -8,6 +8,7 @@ use App\Actions\Forms\PublishForm;
 use App\Actions\Forms\SaveDraft;
 use App\Actions\Forms\UpdateFormSettings;
 use App\Forms\FormSchema;
+use App\Forms\FormUploads;
 use App\Forms\Recipients;
 use App\Http\Controllers\Controller;
 use App\Models\Delivery;
@@ -16,6 +17,7 @@ use App\Support\CurrentWorkspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\ValidationException;
@@ -120,6 +122,8 @@ class FormController extends Controller
             'form' => $record,
             'recipients' => Recipients::for($current->workspace),
             'retentionChoices' => config('formkit.retention_choices'),
+            'filesUsed' => FormUploads::usedBytes($current->workspace),
+            'filesQuota' => FormUploads::quotaBytes(),
         ]);
     }
 
@@ -147,7 +151,8 @@ class FormController extends Controller
         if ($request->isMethod('post')) {
             $values = (array) $request->input('answers', []);
             try {
-                FormSchema::validateAnswers($schema, $values);
+                $files = array_filter((array) $request->file('answers', []), fn ($file) => $file instanceof UploadedFile);
+                FormSchema::validateAnswers($schema, $values, $files);
                 $checked = true;
             } catch (ValidationException $e) {
                 $bag = $e->validator->errors();

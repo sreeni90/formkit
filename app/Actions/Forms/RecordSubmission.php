@@ -2,19 +2,22 @@
 
 namespace App\Actions\Forms;
 
+use App\Forms\FormUploads;
 use App\Forms\Recipients;
 use App\Models\Form;
 use App\Models\FormVersion;
 use App\Models\Submission;
 use App\Support\Outbox;
+use App\Webhooks\WebhookSender;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Stores one validated response and its alert in a single transaction. The
- * request key is unique per form, so a double click or a network retry gets
- * the first submission back instead of a second copy.
+ * Stores one validated response, its files, its alert and its webhook
+ * deliveries in a single transaction. The request key is unique per form, so
+ * a double click or a network retry gets the first submission back instead of
+ * a second copy. Files are written first and removed if the insert fails.
  */
 class RecordSubmission
 {
@@ -28,13 +31,19 @@ class RecordSubmission
             return [$existing, false];
         }
 
+        [$answers, $files] = FormUploads::stash($form->workspace, $answers);
+
         try {
-            $submission = DB::transaction(fn () => $this->insert($form, $version, $requestKey, $answers));
+            $submission = DB::transaction(fn () => $this->insert($form, $version, $requestKey, $answers, $files));
         } catch (UniqueConstraintViolationException $e) {
+            FormUploads::discard($files);
             // Another request with the same key committed first.
             if ($existing = $this->findExisting($form, $requestKey)) {
                 return [$existing, false];
             }
+            throw $e;
+        } catch (\Throwable $e) {
+            FormUploads::discard($files);
             throw $e;
         }
 
@@ -46,7 +55,7 @@ class RecordSubmission
         return Submission::query()->where('form_id', $form->getKey())->where('request_key', $requestKey)->first();
     }
 
-    protected function insert(Form $form, FormVersion $version, string $requestKey, array $answers): Submission
+    protected function insert(Form $form, FormVersion $version, string $requestKey, array $answers, array $files = []): Submission
     {
         $submission = Submission::query()->create([
             'form_id' => $form->getKey(),
@@ -58,6 +67,15 @@ class RecordSubmission
 
         foreach ($answers as $key => $value) {
             $submission->values()->create(['field_key' => $key, 'value_json' => $value]);
+        }
+
+        foreach ($files as $file) {
+            // Content checks ran before the file was written; release it from quarantine.
+            $submission->files()->create($file + ['state' => 'quarantined'])->forceFill(['state' => 'clean'])->save();
+        }
+
+        foreach ($form->webhooks()->where('active', true)->orderBy('id')->get() as $webhook) {
+            WebhookSender::queueForResponse($webhook, $submission);
         }
 
         $recipient = $form->notify_user_id ? $form->notifyUser : null;

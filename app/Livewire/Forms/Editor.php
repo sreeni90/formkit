@@ -4,6 +4,7 @@ namespace App\Livewire\Forms;
 
 use App\Actions\Forms\SaveDraft;
 use App\Forms\FormSchema;
+use App\Http\Controllers\PublicFormController;
 use App\Livewire\Concerns\BelongsToWorkspace;
 use App\Models\Form;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -54,10 +55,21 @@ class Editor extends Component
         return $form;
     }
 
-    public function updated(): void
+    public function updated(?string $name = null): void
     {
         $this->dirty = true;
         $this->status = null;
+
+        // A new field to compare with starts from a clean comparison.
+        if ($name !== null && preg_match('/^fields\.(\d+)\.show_if\.field$/', $name, $m) && isset($this->fields[(int) $m[1]])) {
+            $i = (int) $m[1];
+            if (($this->fields[$i]['show_if']['field'] ?? '') === '') {
+                unset($this->fields[$i]['show_if']);
+            } else {
+                $this->fields[$i]['show_if']['operator'] = 'is';
+                $this->fields[$i]['show_if']['value'] = '';
+            }
+        }
     }
 
     public function addField(string $type): void
@@ -94,8 +106,15 @@ class Editor extends Component
     public function removeField(int $index): void
     {
         $this->form();
+        $removed = $this->fields[$index]['key'] ?? null;
         unset($this->fields[$index]);
         $this->fields = array_values($this->fields);
+        // Fields that depended on the removed one are shown again.
+        foreach ($this->fields as $i => $field) {
+            if ($removed !== null && ($field['show_if']['field'] ?? null) === $removed) {
+                unset($this->fields[$i]['show_if']);
+            }
+        }
         $this->resetErrorBag();
         $this->updated();
     }
@@ -144,6 +163,22 @@ class Editor extends Component
 
     public function render()
     {
-        return view('livewire.forms.editor', ['types' => FormSchema::TYPES]);
+        return view('livewire.forms.editor', [
+            'types' => FormSchema::TYPES,
+            'operators' => FormSchema::OPERATORS,
+            'fileKinds' => FormSchema::fileKinds(),
+            'serverUploadMb' => self::serverUploadMegabytes(),
+        ]);
+    }
+
+    /** The largest file PHP on this server accepts, in whole megabytes (0 when unlimited). */
+    public static function serverUploadMegabytes(): int
+    {
+        $limits = array_filter([
+            PublicFormController::iniBytes((string) ini_get('upload_max_filesize')),
+            PublicFormController::iniBytes((string) ini_get('post_max_size')),
+        ]);
+
+        return $limits ? intdiv(min($limits), 1024 * 1024) : 0;
     }
 }

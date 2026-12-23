@@ -53,6 +53,11 @@ class Form extends Model
         return $this->hasMany(Submission::class);
     }
 
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(FormWebhook::class);
+    }
+
     public function notifyUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'notify_user_id');

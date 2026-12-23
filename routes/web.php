@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\Forms\FormController;
 use App\Http\Controllers\Forms\ResponseController;
+use App\Http\Controllers\Forms\WebhookController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MembersController;
@@ -109,9 +110,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('/settings', [FormController::class, 'updateSettings'])->name('forms.settings.update');
             Route::get('/responses', [ResponseController::class, 'index'])->name('forms.responses');
             Route::get('/export', [ResponseController::class, 'export'])->name('forms.export');
+            Route::get('/webhooks', [WebhookController::class, 'index'])->name('forms.webhooks');
+            Route::post('/webhooks', [WebhookController::class, 'store'])->name('forms.webhooks.store');
+            Route::put('/webhooks/{webhook}', [WebhookController::class, 'update'])->whereNumber('webhook')->name('forms.webhooks.update');
+            Route::post('/webhooks/{webhook}/secret', [WebhookController::class, 'rotate'])->whereNumber('webhook')->name('forms.webhooks.rotate');
+            Route::post('/webhooks/{webhook}/ping', [WebhookController::class, 'ping'])->whereNumber('webhook')->middleware('throttle:10,1')->name('forms.webhooks.ping');
+            Route::delete('/webhooks/{webhook}', [WebhookController::class, 'destroy'])->whereNumber('webhook')->name('forms.webhooks.destroy');
+            Route::post('/webhook-deliveries/{delivery}/retry', [WebhookController::class, 'retry'])->whereNumber('delivery')->middleware('throttle:20,1')->name('forms.webhooks.retry');
         });
         Route::get('/responses/{submission}', [ResponseController::class, 'show'])->whereNumber('submission')->name('responses.show');
         Route::delete('/responses/{submission}', [ResponseController::class, 'destroy'])->whereNumber('submission')->name('responses.destroy');
+        Route::get('/responses/{submission}/files/{file}', [ResponseController::class, 'file'])->whereNumber(['submission', 'file'])->name('responses.file');
 
         Route::post('/deliveries/{delivery}/retry', [DeliveryController::class, 'retry'])->whereNumber('delivery')->name('deliveries.retry');
     });

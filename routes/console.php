@@ -1,9 +1,12 @@
 <?php
 
+use App\Actions\Forms\DeleteSubmission;
 use App\Models\Form;
 use App\Models\Invitation;
+use App\Models\WebhookDelivery;
 use App\Support\Outbox;
 use App\Support\Scheduler;
+use App\Webhooks\WebhookSender;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -36,8 +39,7 @@ Artisan::command('formkit:purge-responses', function () {
     Form::query()->whereNotNull('retention_days')->each(function (Form $form) use (&$removed) {
         $form->submissions()->where('received_at', '<', $form->retentionCutoff())->chunkById(200, function ($chunk) use (&$removed) {
             foreach ($chunk as $submission) {
-                $submission->values()->delete();
-                $submission->delete();
+                DeleteSubmission::remove($submission);
                 $removed++;
             }
         });
@@ -46,3 +48,19 @@ Artisan::command('formkit:purge-responses', function () {
 })->purpose('Delete form responses older than each form\'s retention period');
 
 Schedule::command('formkit:purge-responses')->daily();
+
+Artisan::command('formkit:webhooks-retry {--limit=25}', function () {
+    $count = WebhookSender::retryDue((int) $this->option('limit'));
+    $this->info("Processed {$count} due webhook deliveries.");
+})->purpose('Retry webhook deliveries that are due, in a bounded batch');
+
+Artisan::command('formkit:webhooks-prune', function () {
+    $removed = WebhookDelivery::query()
+        ->whereIn('state', [WebhookDelivery::SENT, WebhookDelivery::FAILED, WebhookDelivery::CANCELLED])
+        ->where('created_at', '<', now()->subDays((int) config('formkit.webhooks.log_days')))
+        ->delete();
+    $this->info("Removed {$removed} old webhook log entries.");
+})->purpose('Remove webhook log entries older than the log period');
+
+Schedule::command('formkit:webhooks-retry')->everyMinute()->withoutOverlapping(10);
+Schedule::command('formkit:webhooks-prune')->daily();

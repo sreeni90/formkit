@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Actions\Forms\RecordSubmission;
 use App\Forms\EmbedOrigins;
 use App\Forms\FormSchema;
+use App\Forms\FormUploads;
 use App\Forms\SubmissionNonce;
 use App\Models\Form;
 use App\Models\FormVersion;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\MessageBag;
 use Illuminate\Validation\ValidationException;
 
@@ -37,8 +39,9 @@ class PublicFormController extends Controller
     {
         $form = $this->publishedForm($slug);
 
-        if ((int) $request->server('CONTENT_LENGTH', 0) > 1024 * (int) config('formkit.max_payload_kilobytes')) {
-            return $this->page($form, 'public.forms.problem', ['message' => 'This submission is too large. Shorten your answers and try again.'], 413);
+        $length = (int) $request->server('CONTENT_LENGTH', 0);
+        if ($length > self::payloadLimit($form) || (self::serverPostLimit() > 0 && $length > self::serverPostLimit())) {
+            return $this->page($form, 'public.forms.problem', ['message' => 'This submission is too large. Shorten your answers or choose smaller files, then try again.', 'reload' => true], 413);
         }
 
         $nonce = SubmissionNonce::verify($form, $request->only(['request_key', 'version', 'expires', 'signature']));
@@ -61,6 +64,7 @@ class PublicFormController extends Controller
 
         $version = $form->activeVersion;
         $answers = $request->input('answers', []);
+        $files = array_filter((array) $request->file('answers', []), fn ($file) => $file instanceof UploadedFile);
 
         if ($nonce['expired']) {
             $bag = new MessageBag(['_form' => ['This page was open for a long time. Check your answers and send them again.']]);
@@ -74,11 +78,15 @@ class PublicFormController extends Controller
         }
 
         try {
-            $clean = FormSchema::validateAnswers($version->schema_json, $answers);
+            $clean = FormSchema::validateAnswers($version->schema_json, $answers, $files);
+            FormUploads::checkQuota($form->workspace, $clean);
         } catch (ValidationException $e) {
             $nonceFields = ['request_key' => $nonce['request_key'], 'version' => $nonce['version'], 'expires' => $nonce['expires'], 'signature' => (string) $request->input('signature')];
+            $errors = $e->validator->errors();
+            // Files are never kept from a form that has to be corrected; say so next to each one.
+            $chooseAgain = array_values(array_filter(array_keys($files), fn ($key) => ! $errors->has($key)));
 
-            return $this->renderForm($request, $form, $version, $nonceFields, is_array($answers) ? $answers : [], $e->validator->errors(), 422);
+            return $this->renderForm($request, $form, $version, $nonceFields, is_array($answers) ? $answers : [], $errors, 422, $chooseAgain);
         }
 
         [$submission, $created] = $record->handle($form, $version, $nonce['request_key'], $clean);
@@ -95,7 +103,7 @@ class PublicFormController extends Controller
         return $form;
     }
 
-    private function renderForm(Request $request, Form $form, FormVersion $version, array $nonce, array $values = [], ?MessageBag $errors = null, int $status = 200): Response
+    private function renderForm(Request $request, Form $form, FormVersion $version, array $nonce, array $values = [], ?MessageBag $errors = null, int $status = 200, array $chooseAgain = []): Response
     {
         return $this->page($form, 'public.forms.show', [
             'version' => $version,
@@ -103,7 +111,40 @@ class PublicFormController extends Controller
             'nonce' => $nonce,
             'values' => $values,
             'answerErrors' => $errors ?? new MessageBag,
+            'chooseAgain' => $chooseAgain,
         ], $status);
+    }
+
+    /** The largest request this form can need: its text answers plus each file field's limit. */
+    public static function payloadLimit(Form $form): int
+    {
+        $bytes = 1024 * (int) config('formkit.max_payload_kilobytes');
+        foreach ($form->activeVersion?->fields() ?? [] as $field) {
+            if ($field['type'] === 'file') {
+                $bytes += 1024 * 1024 * (int) ($field['max_mb'] ?? config('formkit.uploads.default_megabytes')) + 8192;
+            }
+        }
+
+        return $bytes;
+    }
+
+    /** PHP's post_max_size in bytes (0 when unlimited). A larger request arrives empty. */
+    public static function serverPostLimit(): int
+    {
+        return self::iniBytes((string) ini_get('post_max_size'));
+    }
+
+    public static function iniBytes(string $value): int
+    {
+        $value = trim($value);
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 * 1024 * 1024,
+            'm' => $number * 1024 * 1024,
+            'k' => $number * 1024,
+            default => $number,
+        };
     }
 
     private function page(Form $form, string $view, array $data, int $status = 200): Response

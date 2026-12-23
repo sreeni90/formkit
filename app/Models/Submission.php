@@ -32,6 +32,11 @@ class Submission extends Model
         return $this->hasMany(SubmissionValue::class);
     }
 
+    public function files(): HasMany
+    {
+        return $this->hasMany(SubmissionFile::class);
+    }
+
     /** field key => stored value */
     public function answers(): array
     {

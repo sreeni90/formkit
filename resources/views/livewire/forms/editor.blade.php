@@ -26,6 +26,9 @@
                 <div class="mb-3 flex flex-wrap items-center gap-2">
                     <span class="rounded bg-zinc-100 px-2 py-1 text-xs font-semibold dark:bg-zinc-700">{{ $types[$field['type']] ?? $field['type'] }}</span>
                     <span class="text-xs text-zinc-600 dark:text-zinc-400">ID {{ $field['key'] ?? '' }}</span>
+                    @if (! empty($field['show_if']['field']))
+                        <span class="rounded bg-indigo-50 px-2 py-1 text-xs text-indigo-900 dark:bg-indigo-950 dark:text-indigo-100">Conditional</span>
+                    @endif
                     <span class="ml-auto flex gap-1">
                         <button type="button" class="btn-secondary" wire:click="moveUp({{ $i }})" @disabled($i === 0) aria-label="Move {{ $field['label'] ?? 'field' }} up">↑</button>
                         <button type="button" class="btn-secondary" wire:click="moveDown({{ $i }})" @disabled($i === count($fields) - 1) aria-label="Move {{ $field['label'] ?? 'field' }} down">↓</button>
@@ -33,6 +36,7 @@
                     </span>
                 </div>
                 @error($p.'.key') <p class="mb-2 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+                @error($p.'.type') <p class="mb-2 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div class="sm:col-span-2">
@@ -48,6 +52,31 @@
                     <label class="flex min-h-11 items-center gap-2 text-sm">
                         <input type="checkbox" wire:model="{{ $p }}.required"> Required
                     </label>
+                    @if (($field['type'] ?? '') === 'file')
+                        <fieldset class="sm:col-span-2">
+                            <legend class="text-sm font-medium">Accepted files</legend>
+                            <div class="flex flex-wrap gap-x-4">
+                                @foreach ($fileKinds as $kind => $info)
+                                    <label class="flex min-h-11 items-center gap-2 text-sm">
+                                        <input type="checkbox" value="{{ $kind }}" wire:model="{{ $p }}.accept"> {{ $info['label'] }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error($p.'.accept') <p class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+                        </fieldset>
+                        <div>
+                            <label for="f{{ $i }}-maxmb" class="block text-sm font-medium">Largest file (MB)</label>
+                            <input id="f{{ $i }}-maxmb" type="number" min="1" max="{{ config('formkit.uploads.max_megabytes') }}" step="1" wire:model="{{ $p }}.max_mb" class="field-input" aria-describedby="f{{ $i }}-maxmb-help">
+                            <p id="f{{ $i }}-maxmb-help" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                                Up to {{ config('formkit.uploads.max_megabytes') }} MB.
+                                @if ($serverUploadMb > 0 && $serverUploadMb < (int) ($field['max_mb'] ?? 0))
+                                    This server only accepts files up to {{ $serverUploadMb }} MB; ask your host to raise upload_max_filesize and post_max_size.
+                                @endif
+                                Only managers can download the files.
+                            </p>
+                            @error($p.'.max_mb') <p class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
                     @if (($field['type'] ?? '') === 'text')
                         <label class="flex min-h-11 items-center gap-2 text-sm">
                             <input type="checkbox" wire:model="{{ $p }}.multiline"> Several lines
@@ -86,6 +115,58 @@
                             @endforeach
                         </div>
                         <button type="button" class="btn-secondary mt-2" wire:click="addOption({{ $i }})">Add option</button>
+                    </div>
+                @endif
+
+                @if ($i > 0)
+                    @php($sources = array_values(array_filter(array_slice($fields, 0, $i), fn ($f) => ($f['type'] ?? '') !== 'file')))
+                    @php($condition = $field['show_if'] ?? [])
+                    @php($source = collect($sources)->firstWhere('key', $condition['field'] ?? null))
+                    <div class="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                        <div class="grid gap-3 sm:grid-cols-3">
+                            <div>
+                                <label for="f{{ $i }}-cond" class="block text-sm font-medium">Show this field</label>
+                                <select id="f{{ $i }}-cond" wire:model.live="{{ $p }}.show_if.field" class="field-input">
+                                    <option value="">Always</option>
+                                    @foreach ($sources as $candidate)
+                                        <option value="{{ $candidate['key'] }}">Only when “{{ \Illuminate\Support\Str::limit($candidate['label'] ?? '', 40) }}”…</option>
+                                    @endforeach
+                                    @if (! empty($condition['field']) && ! $source)
+                                        <option value="{{ $condition['field'] }}">A field that is no longer above</option>
+                                    @endif
+                                </select>
+                                @error($p.'.show_if.field') <p class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+                            </div>
+                            @if ($source)
+                                <div>
+                                    <label for="f{{ $i }}-op" class="block text-sm font-medium">Comparison</label>
+                                    <select id="f{{ $i }}-op" wire:model.live="{{ $p }}.show_if.operator" class="field-input">
+                                        @foreach ($operators as $op => $words)
+                                            <option value="{{ $op }}">{{ $words }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                @if (in_array($condition['operator'] ?? 'is', ['is', 'is_not'], true))
+                                    <div>
+                                        <label for="f{{ $i }}-val" class="block text-sm font-medium">Answer</label>
+                                        @if (in_array($source['type'] ?? '', \App\Forms\FormSchema::CHOICE_TYPES, true))
+                                            <select id="f{{ $i }}-val" wire:model="{{ $p }}.show_if.value" class="field-input">
+                                                <option value="">Choose…</option>
+                                                @foreach ($source['options'] ?? [] as $option)
+                                                    <option value="{{ $option['key'] }}">{{ \Illuminate\Support\Str::limit($option['label'] ?? '', 60) }}</option>
+                                                @endforeach
+                                            </select>
+                                        @else
+                                            <input id="f{{ $i }}-val" wire:model="{{ $p }}.show_if.value" class="field-input" @if (($source['type'] ?? '') === 'number') type="number" step="any" @endif maxlength="{{ config('formkit.max_label_length') }}">
+                                        @endif
+                                        @error($p.'.show_if.value') <p class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+                                    </div>
+                                @endif
+                            @endif
+                        </div>
+                        @if ($source)
+                            <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">When hidden, the field is not required and any answer to it is not stored.</p>
+                        @endif
                     </div>
                 @endif
             </fieldset>

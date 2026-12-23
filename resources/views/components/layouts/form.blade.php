@@ -7,6 +7,8 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="robots" content="noindex">
     <title>{{ $title }}</title>
+    {{-- Lets conditional fields start hidden only when the script that shows them can run. --}}
+    <script>document.documentElement.classList.add('js')</script>
     <x-assets />
 </head>
 <body class="{{ $embedded ? 'bg-white' : 'min-h-screen bg-zinc-50' }} text-zinc-900 antialiased">

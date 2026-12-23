@@ -39,3 +39,9 @@
 @utility link {
     @apply font-medium text-indigo-700 underline underline-offset-2 dark:text-indigo-300;
 }
+
+/* Conditional fields: with the script running, the server's starting state and notes give way to live updates. */
+.js [data-start-hidden],
+.js .condition-note {
+    display: none;
+}

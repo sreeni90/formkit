@@ -32,6 +32,7 @@
                 @endforeach
             </select>
             @error('retention_days') <p class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+            <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Files sent with responses are deleted with them. Form files in this workspace: {{ \App\Forms\FormSchema::size($filesUsed) }} of {{ \App\Forms\FormSchema::size($filesQuota) }}.</p>
         </div>
 
         <div class="mb-4">

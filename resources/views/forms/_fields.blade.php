@@ -1,7 +1,16 @@
 {{--
     Renders a form schema. Used by the public form and the builder preview.
     Expects $schema, $values (key => value) and $answerErrors (MessageBag keyed by field key).
+    Optional $chooseAgain: file field keys whose file was not kept after a correction.
+
+    Fields with a condition carry data-show-if. Without JavaScript every field
+    is shown with a note saying when it is needed; the server ignores answers
+    to fields that are hidden for the answers given.
 --}}
+@php
+    $chooseAgain ??= [];
+    $visibility = \App\Forms\FormSchema::visibility($schema, $values);
+@endphp
 @if ($answerErrors->any())
     <div id="error-summary" role="alert" tabindex="-1" class="mb-6 rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-900">
         <h2 class="mb-2 font-semibold">Please fix {{ $answerErrors->count() === 1 ? 'this problem' : 'these problems' }}</h2>
@@ -25,9 +34,16 @@
         $name = 'answers['.$key.']';
         $value = $values[$key] ?? null;
         $error = $answerErrors->first($key);
-        $describedBy = trim(($field['help'] !== '' ? $id.'-help ' : '').($error ? $id.'-error' : ''));
+        $again = in_array($key, $chooseAgain, true);
+        $condition = $field['show_if'] ?? null;
+        $conditionText = \App\Forms\FormSchema::describeCondition($schema, $field);
+        $describedBy = trim(($field['help'] !== '' ? $id.'-help ' : '').($field['type'] === 'file' ? $id.'-limits ' : '').($error ? $id.'-error ' : '').($again ? $id.'-again' : ''));
     @endphp
-    <div class="mb-5">
+    <div class="mb-5" data-field="{{ $key }}"
+        @if ($condition) data-show-if="{{ json_encode($condition) }}" data-source-type="{{ collect($schema['fields'])->firstWhere('key', $condition['field'])['type'] ?? '' }}" @if (! ($visibility[$key] ?? true)) data-start-hidden @endif @endif>
+        @if ($conditionText)
+            <p class="condition-note mb-1 text-sm text-zinc-600">Only needed if {{ $conditionText }}.</p>
+        @endif
         @if (in_array($field['type'], ['single', 'multiple'], true))
             <fieldset id="{{ $id }}" tabindex="-1" @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                 <legend class="text-sm font-medium">{{ $field['label'] }} @if ($field['required'])<span class="text-zinc-600">(required)</span>@endif</legend>
@@ -49,7 +65,14 @@
         @else
             <label for="{{ $id }}" class="block text-sm font-medium">{{ $field['label'] }} @if ($field['required'])<span class="text-zinc-600">(required)</span>@endif</label>
             @if ($field['help'] !== '')<p id="{{ $id }}-help" class="mt-1 text-sm text-zinc-600">{{ $field['help'] }}</p>@endif
-            @if ($field['type'] === 'dropdown')
+            @if ($field['type'] === 'file')
+                @php($types = \App\Forms\FormSchema::acceptedTypes($field))
+                <p id="{{ $id }}-limits" class="mt-1 text-sm text-zinc-600">{{ strtoupper(implode(', ', array_keys($types))) }}, up to {{ (int) ($field['max_mb'] ?? config('formkit.uploads.default_megabytes')) }} MB.</p>
+                <input id="{{ $id }}" name="{{ $name }}" type="file" class="field-input"
+                    accept="{{ implode(',', array_map(fn ($ext) => '.'.$ext, array_keys($types))) }}"
+                    @if ($field['required']) required @endif @if ($error) aria-invalid="true" @endif
+                    @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+            @elseif ($field['type'] === 'dropdown')
                 <select id="{{ $id }}" name="{{ $name }}" class="field-input" @if ($field['required']) required @endif @if ($error) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                     <option value="">Choose…</option>
                     @foreach ($field['options'] as $option)
@@ -74,6 +97,9 @@
         @endif
         @if ($error)
             <p id="{{ $id }}-error" class="mt-1 text-sm text-red-700">{{ $error }}</p>
+        @endif
+        @if ($again)
+            <p id="{{ $id }}-again" class="mt-1 text-sm text-amber-800">Choose your file again. Files are kept only once the whole form is sent.</p>
         @endif
     </div>
 @endforeach
