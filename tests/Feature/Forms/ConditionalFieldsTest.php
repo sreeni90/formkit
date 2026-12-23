@@ -194,7 +194,8 @@ class ConditionalFieldsTest extends TestCase
             ->call('save')
             ->assertHasNoErrors();
 
-        $this->assertSame(['field' => 'f_budget', 'operator' => 'is', 'value' => 'o_large'], $form->fresh()->draft()['fields'][2]['show_if']);
+        // MySQL stores JSON objects with their keys reordered, so compare without order.
+        $this->assertEquals(['field' => 'f_budget', 'operator' => 'is', 'value' => 'o_large'], $form->fresh()->draft()['fields'][2]['show_if']);
 
         // Moving the field above its source is caught on save.
         $editor->call('moveUp', 2)->call('moveUp', 1)->call('save')->assertHasErrors('fields.0.show_if.field');

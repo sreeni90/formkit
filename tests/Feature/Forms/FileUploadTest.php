@@ -70,7 +70,7 @@ class FileUploadTest extends TestCase
         Storage::disk('local')->assertExists($file->disk_path);
 
         $value = Submission::query()->firstOrFail()->answers()['f_plan'];
-        $this->assertSame(['name' => 'Our site plan.pdf', 'size' => $file->size, 'type' => 'application/pdf'], $value);
+        $this->assertEquals(['name' => 'Our site plan.pdf', 'size' => $file->size, 'type' => 'application/pdf'], $value);
     }
 
     public function test_type_size_content_and_required_limits_are_enforced(): void
